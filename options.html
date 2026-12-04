@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Clipper 설정</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <h1>Quick Clipper 설정</h1>
+      <p class="subtitle">Gemini API 연동, 개인정보 동의 및 단축키를 관리합니다.</p>
+    </header>
+
+    <section class="card" aria-labelledby="api-section-title">
+      <div class="section-header">
+        <h2 id="api-section-title">Gemini API 키 설정</h2>
+        <span id="connection-badge" class="badge badge-neutral">미연결</span>
+      </div>
+
+      <div class="field-group">
+        <label for="api-key-input">API 키 (이 기기의 로컬 저장소에만 보관됩니다)</label>
+        <div class="input-row">
+          <input
+            type="password"
+            id="api-key-input"
+            placeholder="AIza... 형식의 Gemini API 키를 입력하세요"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" id="toggle-visibility-btn" class="btn btn-secondary">보기</button>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button type="button" id="test-connection-btn" class="btn btn-primary">연결 테스트</button>
+        <button type="button" id="save-key-btn" class="btn btn-secondary">키 저장</button>
+        <button type="button" id="delete-key-btn" class="btn btn-danger">키 삭제</button>
+        <button type="button" id="open-aistudio-btn" class="btn btn-outline">키 발급하러 가기</button>
+      </div>
+
+      <p class="helper-note">연결 테스트 시 소량의 무료 사용량이 소모될 수 있습니다.</p>
+
+      <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
+
+      <aside class="notice-box" aria-label="무료 한도 및 데이터 처리 안내">
+        <h3>이용 전 필수 안내</h3>
+        <ul>
+          <li>무료 사용량에는 제한이 있습니다. 한도는 모델과 시기에 따라 달라질 수 있으니 Google AI Studio에서 확인하세요.</li>
+          <li>요약할 때 선택한 텍스트(또는 페이지 본문)가 Google Gemini API로 전송됩니다.</li>
+          <li>무료 이용과 유료 이용은 Google의 데이터 처리 약관이 다를 수 있습니다. 사내 기밀이나 개인정보가 담긴 내용은 요약하지 마시고, 약관을 확인해 주세요.</li>
+          <li>API 키는 이 기기에만 저장되며, 다른 사람에게 공유하지 마세요. 결제를 설정한 키는 사용량에 따라 요금이 발생할 수 있습니다.</li>
+        </ul>
+        <div class="notice-links">
+          <a id="docs-link" href="#" target="_blank" rel="noopener noreferrer">Gemini API 공식 문서</a>
+          <span aria-hidden="true">|</span>
+          <a id="terms-link" href="#" target="_blank" rel="noopener noreferrer">Google API 약관 확인</a>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card" aria-labelledby="consent-section-title">
+      <div class="section-header">
+        <h2 id="consent-section-title">외부 AI 전송 동의 관리</h2>
+        <span id="consent-badge" class="badge badge-neutral">미동의</span>
+      </div>
+      <p class="description">
+        AI 요약 기능은 최초 실행 시 외부 전송(Google Gemini API) 동의를 받습니다.
+        아래 버튼으로 동의 상태를 철회하거나 변경할 수 있습니다.
+      </p>
+      <div class="action-row">
+        <button type="button" id="revoke-consent-btn" class="btn btn-secondary">동의 철회</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="shortcut-section-title">
+      <h2 id="shortcut-section-title">단축키 안내</h2>
+      <ul class="shortcut-list">
+        <li><strong>선택 텍스트 저장</strong>: <code>Alt + Shift + S</code></li>
+        <li><strong>AI 3줄 요약</strong>: <code>Alt + Shift + Y</code></li>
+      </ul>
+      <p class="description">
+        단축키는 크롬 확장프로그램 단축키 설정 페이지(<code>chrome://extensions/shortcuts</code>)에서 직접 변경할 수 있습니다.
+      </p>
+      <div class="action-row">
+        <button type="button" id="open-shortcuts-btn" class="btn btn-outline">단축키 설정 열기</button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+1. 크롬 확장프로그램 만들려고 확장프로그램에 대한 자료 수집
+
+2. 클로드로 PRD.md 파일을 만듬
+
+3. 제미나이로 prd.md와 ppt 파일을 제시하고
+agents.md - 프로젝트 규칙
+copilot-instructions.md - 프로젝트 지시사항
+skills.md - 반복되는 작업 명세서
+를 만듬
+
+4. 제미나이에게 위 파일들을 제시하고 어떤 순서로 개발을
+진행할지 물어봄
+
+5.1단계: 프로젝트 기본 세팅 및 외부 API 연결 
+(12/4 ~ 12/8)가장 먼저 확장프로그램의 뼈대를 만들고, 외부 API(Gemini) 통신이 정상 작동하는지 검증합니다.기본 파일 및 상수 구성quick-clipper/ 폴더와 icons/(16, 48, 128px)를 생성합니다.manifest.json (Manifest V3) 작성: 최소 권한 원칙에 따라 storage, sidePanel, contextMenus, activeTab, scripting, commands와 host_permissions ([https://generativelanguage.googleapis.com/](https://generativelanguage.googleapis.com/)*)만 등록합니다. <all_urls>는 제외합니다.config.js 작성: Gemini 모델명, 본문 상한(15,000자), 클립 상한(2,000자), 메시지 액션 상수를 분리 정의합니다.설정 화면 구현 (options.html, options.js, options.css)Gemini API 키 입력란을 만들고, 키는 반드시 chrome.storage.local에만 저장합니다.[키 발급하러 가기] 버튼(Google AI Studio 새 탭 열기)과 [연결 테스트] 버튼(진행 중 비활성화 및 로딩 표시, 소량 사용량 소모 안내)을 배치합니다.무료 티어 한도 및 데이터 외부 전송 주의사항을 접거나 숨길 수 없는 고정 문구로 상시 표시합니다.AI 전송 동의 상태(hasConsentedAi) 확인 및 철회 기능을 추가합니다.Gemini API 연동 모듈 구현 (background.js)x-goog-api-key 헤더를 사용해 Gemini REST API 호출 함수를 작성합니다.연결 테스트용 프롬프트("OK라고만 답해줘")와 한국어 3줄 요약 프롬프트 템플릿을 적용합니다.빈 값, 인증 실패(401/403), 한도 초과(429), 접근 제한, 네트워크 오류 등 원인별 한국어 오류 메시지를 매핑하며, 로그나 UI에 API 키가 노출되지 않도록 처리합니다.중간 점검 (12/9)chrome://extensions에서 개발자 모드로 폴더를 로드한 뒤, API 키 저장 및 연결 테스트 성공 여부를 확인합니다.   
+2단계: 크롬 내장 API 적용 및 사이드 패널 구현 (12/10 ~ 12/11)외부 API 연동이 완료되면, 크롬 내장 기능을 활용해 클립을 저장하고 조회하는 UI와 데이터 흐름을 연결합니다.우클릭 메뉴, 단축키, 사이드 패널 등록 (background.js)chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })를 설치 시점에 등록해 아이콘 클릭 시 사이드 패널이 바로 열리도록 합니다
+.chrome.contextMenus에 "Quick Clipper에 저장", "Quick Clipper로 3줄 요약" 메뉴를 추가합니다.chrome.commands에 저장(Alt+Shift+S), 요약(Alt+Shift+Y) 단축키 리스너를 연결합니다.동기화 저장소 및 용량 관리 구현chrome.storage.sync의 항목당 8KB 제한을 우회하기 위해 클립 1개당 1개의 키(clip_<uuid>)로 분리 저장합니다.저장 전 텍스트가 2,000자를 초과하면 절단 후 안내하고, chrome.storage.sync.getBytesInUse(null)로 전체 용량(약 100KB) 대비 사용률을 계산합니다.사용률 85% 이상 시 경고, 한도 초과 시 저장을 중단하고 오래된 클립 삭제를 안내합니다.사이드 패널 UI 구현 (sidepanel.html, sidepanel.js, sidepanel.css)clip_ 접두사 항목을 필터링해 최신순으로 목록을 렌더링하고, 출처 링크 새 탭 열기(chrome.tabs), 복사, 삭제, 용량 게이지를 구현합니다.chrome.storage.onChanged 리스너를 연결해 클립 추가·삭제 시 새로고침 없이 목록과 용량이 실시간 갱신되도록 합니다.AI 요약 최초 실행 시 전송 동의 모달(hasConsentedAi)을 표시하고, 요약 결과는 자동 저장하지 않고 [클립으로 저장] 버튼 클릭 시에만 저장되도록 구현합니다.   
+3단계: 브라우저 조작 및 예외 처리 구현 (12/11 ~ 12/15)실제 웹페이지 DOM을 제어하는 기능을 추가하여 핵심 사용자 시나리오를 완성합니다.동적 스크립트 주입 연결 (background.js ↔ content.js)우클릭이나 단축키 실행 시 chrome.scripting.executeScript로 현재 탭에 content.js를 주입합니다.주입 전 URL을 검사하여 chrome://, edge://, about:, 크롬 웹 스토어 등 주입 불가 페이지에서는 에러 없이 안내 메시지를 반환합니다.다중 노드 하이라이트 및 토스트 UI (content.js, highlight.css)TreeWalker(NodeFilter.SHOW_TEXT)를 사용해 여러 태그에 걸친 선택 영역을 텍스트 노드별로 분할 래핑(<mark class="quick-clipper-highlight">)합니다.INPUT, TEXTAREA, isContentEditable 영역에서는 하이라이트를 건너뛰고 저장과 토스트 알림만 수행합니다.호스트 페이지 CSS와 충돌하지 않도록 quick-clipper- 접두사와 높은 z-index를 적용합니다.웹페이지 본문 자동 추출 (content.js)선택 영역이 없을 때 <article>, <main> 태그를 우선 탐색하고, 없으면 document.body 복제본에서 script, nav, footer 등 노이즈 태그를 제거해 텍스트를 추출합니다.추출 결과가 공백 제외 50자 미만이면 추출 실패 안내를 반환하고, 15,000자 초과 시 앞부분만 잘라 전송하며 잘림 안내를 표시합니다.   
+4단계: 통합 테스트, P2 기능 검토 및 최종 제출 준비 (12/15 ~ 12/16)시나리오별 QA: 빠른 저장(2단계 이내 완료), 선택 영역 요약, 페이지 전체 요약, 동기화 용량 한도 초과, API 키 오류별 메시지, 키보드 접근성을 점검합니다.P2 선택 기능 추가 (일정 여유 시): 동일 URL·텍스트 중복 저장 방지, 사이드 패널 클립 검색, 요약 재생성 버튼을 추가합니다.문서 정리: 최종 제출 및 작품대전 출품에 맞춰 README.md를 작성합니다.   핵심 요약 및 구현 전 권장 조치핵심 진행 원칙: 1단계(외부 API) → 2단계(크롬 API 및 UI) → 3단계(DOM 조작) 순서로 개발하면 각 단계가 끝날 때마다 크롬 브라우저에서 독립적으로 동작을 검증할 수 있습니다.구현 시작 전 확정 사항: PRD_3.md의 미결정 사항 중 config.js에 들어갈 Gemini Flash 계열 최신 모델명과 기본 단축키(Alt+Shift+S, Alt+Shift+Y)를 먼저 확정하신 뒤 1단계 파일 생성을 시작하시기를 권장합니다.   바로 1단계(manifest.json, config.js, options.*, background.js의 API 연동 부분) 코드 작성을 시작하시겠습니까?
+
+
+6.1단계 완료 현황 요약외부 API 연동: x-goog-api-key 헤더 기반 Gemini REST API 통신 및 연결 테스트 통과보안 규칙 적용: API 키의 chrome.storage.local 단독 보관 및 상시 안내 문구 표시 완료오류 처리: 404·503 등 주요 HTTP 오류 코드별 안내 메시지 매핑 완료   
+
+이제 2단계로 넘어감

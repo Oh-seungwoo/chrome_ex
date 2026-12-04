@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Quick Clipper",
+  "version": "0.4.0",
+  "description": "웹페이지 핵심 요약, 외국어 단일 단어 뜻 병기 및 텍스트 하이라이트 메모장",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Quick Clipper 열기"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "options_page": "options.html",
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "contextMenus",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "commands": {
+    "save-clip": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "선택한 텍스트를 Quick Clipper에 저장"
+    },
+    "summarize-content": {
+      "suggested_key": {
+        "default": "Alt+Shift+Y"
+      },
+      "description": "선택 영역 또는 현재 페이지 본문을 한국어 3줄로 요약"
+    }
+  }
+}

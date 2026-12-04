@@ -1,0 +1,4 @@
+prd.md - 프로젝트 기획서
+agents.md - 프로젝트 규칙
+copilot-instructions.md - 프로젝트 지시사항
+skills.md - 반복되는 작업 명세서
