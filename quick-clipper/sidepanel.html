@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Clipper</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Quick Clipper</h1>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="summarize-btn" class="btn btn-primary btn-sm">3줄 요약</button>
+        <button type="button" id="open-options-btn" class="btn btn-secondary btn-sm">설정</button>
+      </div>
+    </header>
+
+    <section class="quota-bar" aria-label="동기화 저장 용량">
+      <div class="quota-header">
+        <span>동기화 저장 용량</span>
+        <span id="quota-text">0 KB / 100 KB (0%)</span>
+      </div>
+      <div class="quota-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="quota-progressbar">
+        <div class="quota-fill" id="quota-fill"></div>
+      </div>
+      <p id="quota-warning" class="quota-warning hidden">
+        저장 용량이 거의 가득 찼습니다. 오래된 클립을 삭제해 주세요.
+      </p>
+    </section>
+
+    <div id="global-notice" class="notice hidden" role="status" aria-live="polite"></div>
+
+    <!-- AI 3줄 요약 결과 영역 -->
+    <section id="summary-section" class="summary-card hidden" aria-labelledby="summary-title">
+      <div class="summary-header">
+        <div>
+          <h2 id="summary-title">AI 3줄 요약</h2>
+          <span id="summary-target-badge" class="badge badge-info">페이지 본문</span>
+        </div>
+        <button type="button" id="close-summary-btn" class="btn-icon" aria-label="요약 닫기">닫기</button>
+      </div>
+
+      <div id="summary-loading" class="summary-loading hidden">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Gemini API로 한국어 3줄 요약을 생성하고 있습니다...</span>
+      </div>
+
+      <div id="summary-error" class="summary-error hidden">
+        <p id="summary-error-text"></p>
+        <button type="button" id="summary-go-options-btn" class="btn btn-outline btn-sm hidden">설정 화면 열기</button>
+      </div>
+
+      <div id="summary-result-wrap" class="hidden">
+        <p id="summary-truncated-note" class="truncated-note hidden">
+          본문이 길어 앞부분 15,000자만 요약했습니다.
+        </p>
+        <div id="summary-text" class="summary-text"></div>
+        <p id="summary-source" class="summary-source"></p>
+        <div class="summary-actions">
+          <button type="button" id="save-summary-btn" class="btn btn-primary btn-sm">클립으로 저장</button>
+          <button type="button" id="copy-summary-btn" class="btn btn-secondary btn-sm">복사</button>
+          <button type="button" id="retry-summary-btn" class="btn btn-outline btn-sm">다시 요약</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 클립 검색, 내보내기 및 목록 -->
+    <section class="clips-section" aria-labelledby="clips-heading">
+      <div class="clips-toolbar">
+        <h2 id="clips-heading">저장된 클립 <span id="clip-count" class="count-pill">0</span></h2>
+        <div class="export-actions">
+          <button type="button" id="export-txt-btn" class="btn btn-outline btn-sm" disabled>TXT 내보내기</button>
+          <button type="button" id="export-json-btn" class="btn btn-outline btn-sm" disabled>JSON 백업</button>
+        </div>
+      </div>
+      <div class="search-box">
+        <label for="search-input" class="sr-only">클립 검색</label>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="저장한 텍스트, 제목, 도메인 검색..."
+          autocomplete="off"
+        />
+      </div>
+
+      <ul id="clip-list" class="clip-list" aria-live="polite"></ul>
+
+      <div id="empty-state" class="empty-state hidden">
+        <p class="empty-title">저장된 클립이 없습니다.</p>
+        <p class="empty-desc">
+          웹페이지에서 텍스트를 드래그한 뒤 우클릭 → <strong>Quick Clipper에 저장</strong> 또는
+          저장 단축키를 눌러 첫 클립을 저장해 보세요.
+        </p>
+        <p class="empty-desc">
+          단축키가 다른 프로그램이나 확장프로그램과 충돌해 반응하지 않으면
+          <strong>단축키 설정</strong>에서 다른 키 조합으로 변경해 주세요.
+        </p>
+        <button type="button" id="open-shortcuts-btn" class="btn btn-outline btn-sm">
+          단축키 설정 열기
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 최초 1회 AI 외부 전송 동의 모달 (F-24) -->
+  <div id="consent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="consent-modal-title">
+    <div class="modal-card">
+      <h2 id="consent-modal-title">외부 AI 서비스 전송 동의</h2>
+      <p class="modal-body">
+        AI 요약 기능을 실행하면 선택한 텍스트 또는 현재 웹페이지의 본문이
+        <strong>Google Gemini API</strong>로 전송됩니다.
+      </p>
+      <ul class="modal-list">
+        <li>사용자가 요약 기능을 실행할 때만 전송됩니다.</li>
+        <li>사내 기밀이나 개인정보가 포함된 문서는 요약하지 않도록 주의해 주세요.</li>
+        <li>동의 상태는 설정 화면에서 언제든지 철회할 수 있습니다.</li>
+      </ul>
+      <div class="modal-actions">
+        <button type="button" id="consent-cancel-btn" class="btn btn-secondary">취소</button>
+        <button type="button" id="consent-agree-btn" class="btn btn-primary">동의하고 요약 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
